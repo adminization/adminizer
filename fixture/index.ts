@@ -98,6 +98,7 @@ const ormType = process.env.ORM ?? "sequelize";
 const projectGraphEnabled = (process.env.ENABLE_PROJECT_GRAPH ?? "true") === "true";
 const projectGraphApp = projectGraphEnabled ? new ProjectGraphApp() : undefined;
 let adminizer: Adminizer;
+
 const fixtureSystemModels = {
     User: "UserAP",
     Group: "GroupAP",
@@ -278,7 +279,7 @@ async function ormSharedFixtureLift(adminizer: Adminizer) {
                 navigationAppConfig.model ?? navigationModelName,
                 true
             );
-            await adminizer.appManager.enable(new NavigationApp({
+            adminizer.appManager.register(new NavigationApp({
                 ...navigationAppConfig,
             }));
             if (projectGraphEnabled) {

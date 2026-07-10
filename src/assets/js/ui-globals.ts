@@ -221,6 +221,7 @@ import {adminApi} from '@/lib/admin-api';
 import DeleteModal from "@/components/modals/del-modal";
 import AddForm from "@/components/add-form";
 import {cn} from "@/lib/utils";
+import MediaManager from '@/components/media-manager/media-manager';
 
 export function registerUIComponents(): void {
 
@@ -429,6 +430,7 @@ export function registerUIComponents(): void {
         MultiSelect,
         DeleteModal,
         AddForm,
-        adminApi
+        adminApi,
+        MediaManager
     });
 }

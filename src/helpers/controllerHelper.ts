@@ -97,20 +97,22 @@ export class ControllerHelper {
      * Get ModelResource name
      *
      * @param {Request} req
-     * @returns {?string}
+     * @returns the configured name, undefined for a model the config does not have
      */
-    public static findModelResourceName(req: ReqType): string {
-            const models = req.adminizer.config.models;
-            const requestedName = req.params.modelResourceName
-                ?? req.params.model
-                ?? req.originalUrl.split('/')[3];
-
-            return this.resolveConfiguredResourceName(models, requestedName);
+    public static findModelResourceName(req: ReqType): string | undefined {
+            return this.resolveConfiguredResourceName(req.adminizer.config.models, this.requestedModelName(req));
         }
 
-    private static resolveConfiguredResourceName(models: AdminpanelConfig["models"] | undefined, requestedName: string): string {
+    private static requestedModelName(req: ReqType): string {
+        return req.params.modelResourceName
+            ?? req.params.model
+            ?? req.originalUrl.split('/')[3];
+    }
+
+    /** The configured name of a model resource, matched case-insensitively; undefined when there is none. */
+    private static resolveConfiguredResourceName(models: AdminpanelConfig["models"] | undefined, requestedName: string): string | undefined {
         if (!models || !requestedName) {
-            throw new Error(`Model "${requestedName}" not found`);
+            return undefined;
         }
 
         if (Object.prototype.hasOwnProperty.call(models, requestedName)) {
@@ -125,7 +127,7 @@ export class ControllerHelper {
             throw new Error(`Model resource "${requestedName}" is ambiguous: ${candidates.join(", ")}`);
         }
 
-        throw new Error(`Model "${requestedName}" not found`);
+        return undefined;
     }
 
     /**
@@ -144,7 +146,7 @@ export class ControllerHelper {
 
             try {
                 const foundKey = this.resolveConfiguredResourceName(models, modelResourceName);
-                return this._normalizeModelConfig(foundKey, models[foundKey]);
+                return foundKey ? this._normalizeModelConfig(foundKey, models[foundKey]) : null;
             } catch (error) {
                 Adminizer.log.error(error);
                 return null;
@@ -206,12 +208,19 @@ export class ControllerHelper {
      * }
      * ```
      *
+     * A model the config does not have gives `model: null` and `config: null`:
+     * controllers answer it with 404.
+     *
      * @param req
      * @returns {Object}
      */
     public static findModelResource(req: ReqType): ModelResource {
         // Retrieve model name based on the request
         const modelResourceName = this.findModelResourceName(req);
+        if (!modelResourceName) {
+            const requestedName = this.requestedModelName(req);
+            return {name: requestedName, uri: `${req.adminizer.config.routePrefix}/model/${requestedName}`, model: null, config: null};
+        }
 
         // Construct the ModelResource URI
         const modelResourceUri = `${req.adminizer.config.routePrefix}/model/${modelResourceName}`;

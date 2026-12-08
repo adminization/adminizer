@@ -18,12 +18,12 @@ export default async function view(req: ReqType, res: ResType) {
     }
 
     let modelResource = ControllerHelper.findModelResource(req);
-    if (!modelResource.config.view) {
-        return res.redirect(modelResource.uri);
-    }
-
     if (!modelResource.model) {
         return res.status(404).send({error: 'Not Found'});
+    }
+
+    if (!modelResource.config.view) {
+        return res.redirect(modelResource.uri);
     }
 
     let dataAccessor = new DataAccessor(req.adminizer, req.user, modelResource, "view");

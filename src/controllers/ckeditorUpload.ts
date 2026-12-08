@@ -4,11 +4,13 @@ import multer from "multer";
 
 export async function ckEditorUpload(req: ReqType, res: ResType) {
 	let modelResource = ControllerHelper.findModelResource(req);
+    if (!modelResource.model) {
+        return res.status(404).json({msg: "error", error: "Not Found"});
+    }
 
     const dirDownload = `uploads/model/${modelResource.name}/ckeditor`;
 
-    await handleUpload(req, res, dirDownload)
-
+    return handleUpload(req, res, dirDownload)
 }
 
 async function handleUpload(req: ReqType, res: ResType, dirDownload: string) {

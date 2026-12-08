@@ -1,4 +1,4 @@
-import { Fields, associationLabel } from '../../helpers/fieldsHelper';
+import { Fields, associationLabel, isOrderableField } from '../../helpers/fieldsHelper';
 import { AbstractModel } from '../model/AbstractModel';
 import { DataAccessor } from '../DataAccessor';
 import { BaseFieldConfig } from '../../interfaces/adminpanelConfig';
@@ -722,8 +722,8 @@ export class ListQueryBuilder {
                 sortField === this.model.primaryKey ||
                 sortField === 'id';
 
-            if (!fieldExists) {
-                // Fallback to createdAt if field doesn't exist
+            if (!fieldExists || (sortField in this.fields && !isOrderableField(this.fields[sortField]))) {
+                // Fallback to createdAt if field doesn't exist or cannot be ordered by
                 return 'createdAt DESC';
             }
         }

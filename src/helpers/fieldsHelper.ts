@@ -42,6 +42,15 @@ export function getVisibleFields(fields: Fields): Fields {
 }
 
 /**
+ * Whether a list can be ordered by the field: not by `json` (PostgreSQL has no
+ * ordering operator for it) and not by a collection, which has no column.
+ */
+export function isOrderableField(field: Field | undefined): boolean {
+	const type = field?.model?.type;
+	return type !== 'json' && type !== 'association-many';
+}
+
+/**
  * How many options of an association field a form gets with the page. A larger related
  * table is not loaded whole: the field finds the rest by a search request
  * (`FieldsHelper.findAssociationOptions`).

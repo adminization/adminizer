@@ -24,26 +24,30 @@ export function useTableColumns(
                 return (
                     <div
                         className={`flex flex-col gap-1 text-center max-w-[300px] ${config.direction ? 'text-chart-1' : ''}`}>
-                        <Button
-                            variant="ghost"
-                            className="cursor-pointer hover:text-inherit"
-                            onClick={() => {
-                                if (onSort) {
-                                    const direction = config.direction === 'asc' ? 'desc' : 'asc';
-                                    onSort(config.data, direction);
+                        {config.orderable === false ? (
+                            <span className="h-9 px-4 py-2 text-sm font-medium overflow-hidden text-ellipsis">{config.title}</span>
+                        ) : (
+                            <Button
+                                variant="ghost"
+                                className="cursor-pointer hover:text-inherit"
+                                onClick={() => {
+                                    if (onSort) {
+                                        const direction = config.direction === 'asc' ? 'desc' : 'asc';
+                                        onSort(config.data, direction);
+                                    }
+                                }}
+                            >
+                                <span className="overflow-hidden text-ellipsis">{config.title}</span>
+                                {config.direction ?
+                                    <Icon
+                                        iconNode={config.direction === 'asc' ? ArrowUp : ArrowDown}
+                                        className="size-3"
+                                    />
+                                    :
+                                    <Icon iconNode={ArrowUpDown} className="size-3"/>
                                 }
-                            }}
-                        >
-                            <span className="overflow-hidden text-ellipsis">{config.title}</span>
-                            {config.direction ?
-                                <Icon
-                                    iconNode={config.direction === 'asc' ? ArrowUp : ArrowDown}
-                                    className="size-3"
-                                />
-                                :
-                                <Icon iconNode={ArrowUpDown} className="size-3"/>
-                            }
-                        </Button>
+                            </Button>
+                        )}
                         {showSearchInputs && onColumnSearch && (
                             <input
                                 type="text"

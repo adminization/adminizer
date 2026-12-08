@@ -4,7 +4,7 @@ import {ListQueryBuilder} from "../lib/list-query-builder/ListQueryBuilder";
 import {ListQueryBuilderParams} from "../interfaces/listQueryBuilder";
 import {Adminizer} from "../lib/Adminizer";
 import {inertiaListHelper} from "../helpers/inertiaListHelper";
-import {Field, Fields, getVisibleFields} from "../helpers/fieldsHelper";
+import {Field, Fields, getVisibleFields, isOrderableField} from "../helpers/fieldsHelper";
 import {BaseFieldConfig} from "../interfaces/adminpanelConfig";
 import {FilterCondition, Filter} from "../models/Filter";
 import {FilterColumn} from "../models/FilterColumn";
@@ -470,6 +470,7 @@ function setColumns(
             hasDisplayModifier: !!(field.config as BaseFieldConfig).displayModifier,
             title: req.i18n.__((field.config as BaseFieldConfig).title),
             data: String(i),
+            orderable: isOrderableField(field),
             direction: String(i) === orderColumn ? direction : undefined,
             searchColumnValue: searchValue || undefined
         };

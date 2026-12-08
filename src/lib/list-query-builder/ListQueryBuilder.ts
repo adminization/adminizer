@@ -1,4 +1,4 @@
-import { Fields } from '../../helpers/fieldsHelper';
+import { Fields, associationLabel } from '../../helpers/fieldsHelper';
 import { AbstractModel } from '../model/AbstractModel';
 import { DataAccessor } from '../DataAccessor';
 import { BaseFieldConfig } from '../../interfaces/adminpanelConfig';
@@ -768,37 +768,22 @@ export class ListQueryBuilder {
             outputFields.forEach((key: string) => {
                 const fieldConfig = this.fields[key].config as BaseFieldConfig;
                 const fieldModel = this.fields[key].model;
-                const modelConfig = this.fields[key].modelConfig;
-
-                const displayField = modelConfig?.titleField ??
-                    (typeof elem['title'] !== 'undefined' ? 'title' :
-                        typeof elem['name'] !== 'undefined' ? 'name' :
-                            modelConfig?.identifierField ?? 'id');
 
                 if (fieldConfig.displayModifier) {
                     // Custom display modifier
                     row[key] = fieldConfig.displayModifier(elem[key]);
                 } else if (fieldModel && fieldModel.model) {
                     // Handle "belongsTo" relationships
-                    if (!elem[key]) {
-                        row[key] = null;
-                    } else {
-                        row[key] = elem[key][displayField];
-                    }
+                    row[key] = elem[key] ? associationLabel(this.fields[key], elem[key]) : null;
                 } else if (fieldModel?.type === 'association-many' || fieldModel?.type === 'association') {
                     // Handle "hasMany" relationships
                     if (!elem[key] || elem[key].length === 0) {
                         row[key] = null;
                     } else {
-                        const displayValues: string[] = [];
-                        elem[key].forEach((item: any) => {
-                            if (item[displayField]) {
-                                displayValues.push(item[displayField]);
-                            } else if (fieldConfig.identifierField && item[fieldConfig.identifierField]) {
-                                displayValues.push(item[fieldConfig.identifierField]);
-                            }
-                        });
-                        row[key] = displayValues.join(', ');
+                        row[key] = elem[key]
+                            .map((item: unknown) => associationLabel(this.fields[key], item))
+                            .filter((label: unknown) => label !== null && label !== undefined && label !== '')
+                            .join(', ');
                     }
                 } else if (fieldModel?.type === 'json') {
                     // Handle JSON fields

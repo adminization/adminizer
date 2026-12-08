@@ -1,6 +1,6 @@
 import { ModelResource, PropsField } from "../interfaces/types";
 import inertiaActionsHelper, { Actions } from "./inertiaActionsHelper";
-import { Fields, Field, associationDisplayField, associationIds } from "./fieldsHelper";
+import { Fields, Field, associationIds, associationLabel } from "./fieldsHelper";
 import {
     BaseFieldConfig,
     HandsontableOptions, MediaManagerOptionsField,
@@ -386,9 +386,8 @@ export function getControl(
 /** The option of an association field for a related record. */
 export function associationOption(field: Field, record: Record<string, any>): { label: any, value: any } {
     const config = field.config
-    const displayField = associationDisplayField(field.modelConfig, (key) => typeof record[key] !== 'undefined', config.identifierField)
     return {
-        label: typeof config.displayModifier === 'function' ? config.displayModifier(record) : record[displayField],
+        label: typeof config.displayModifier === 'function' ? config.displayModifier(record) : associationLabel(field, record),
         value: record[config.identifierField],
     }
 }

@@ -64,6 +64,19 @@ export function associationDisplayField(
 	return identifierField;
 }
 
+/**
+ * The name of a related record in a list or an export, by the fields of that record
+ * (not of the row that refers to it); a record without the name gives its identifier,
+ * a plain identifier is given as is.
+ */
+export function associationLabel(field: Field, item: unknown): unknown {
+	if (item === null || typeof item !== 'object') return item;
+	const record = item as Record<string, unknown>;
+	const identifierField = field.config?.identifierField ?? 'id';
+	const label = record[associationDisplayField(field.modelConfig, (key) => typeof record[key] !== 'undefined', identifierField)];
+	return label === null || label === undefined || label === '' ? record[identifierField] : label;
+}
+
 /** Identifiers in the value of an association field: populated records, plain identifiers or a comma list. */
 export function associationIds(value: unknown, identifierField: string): unknown[] {
 	if (value === null || value === undefined) return [];

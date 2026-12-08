@@ -3,7 +3,7 @@ import { DataAccessor } from "../lib/DataAccessor";
 import { ListQueryBuilder } from "../lib/list-query-builder/ListQueryBuilder";
 import { ListQueryBuilderParams } from "../interfaces/listQueryBuilder";
 import { Adminizer } from "../lib/Adminizer";
-import { Field, Fields, getVisibleFields } from "../helpers/fieldsHelper";
+import { Field, Fields, associationLabel, getVisibleFields } from "../helpers/fieldsHelper";
 import { FilterCondition } from "../models/Filter";
 import { FilterColumn } from "../models/FilterColumn";
 import { FilterService } from "../lib/filters/FilterService";
@@ -183,7 +183,7 @@ function prepareExportData(
 /**
  * Format value for export based on type
  */
-function formatExportValue(value: any, field: Field): string | number | boolean | null {
+export function formatExportValue(value: any, field: Field): string | number | boolean | null {
     if (value === null || value === undefined) {
         return '';
     }
@@ -192,20 +192,14 @@ function formatExportValue(value: any, field: Field): string | number | boolean 
 
     // Handle relationships
     if (field.model?.model) {
-        const displayField = field.modelConfig?.titleField ??
-            (typeof value === 'object' && value ? (value.title || value.name || value.id) : value);
-        return typeof displayField === 'object' ? JSON.stringify(displayField) : String(displayField);
+        const label = associationLabel(field, value);
+        return typeof label === 'object' ? JSON.stringify(label) : String(label);
     }
 
     // Handle associations (hasMany)
     if (fieldType === 'association-many' || fieldType === 'association') {
         if (Array.isArray(value)) {
-            return value.map((item: any) => {
-                if (typeof item === 'object' && item) {
-                    return item.title || item.name || item.id || JSON.stringify(item);
-                }
-                return String(item);
-            }).join(', ');
+            return value.map((item: unknown) => String(associationLabel(field, item) ?? '')).join(', ');
         }
         return String(value);
     }

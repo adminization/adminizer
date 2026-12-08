@@ -21,7 +21,7 @@ export default async function add(req: ReqType, res: ResType) {
     }
 
     if (!modelResource.config?.add) {
-        return req.Inertia.redirect(`${req.adminizer.config.routePrefix}/${modelResource.uri}`);
+        return req.Inertia.redirect(modelResource.uri);
     }
 
     let dataAccessor = new DataAccessor(req.adminizer, req.user, modelResource, "add");

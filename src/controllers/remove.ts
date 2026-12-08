@@ -10,7 +10,8 @@ export default async function remove(req: ReqType, res: ResType) {
         Adminizer.log.error(new Error('Admin panel: No id for record provided'));
         return res.status(404).send({error: 'Not Found'});
     }
-    let referTo = decodeURIComponent(req.query.referTo as string)
+    // decodeURIComponent(undefined) is the string "undefined"
+    const referTo = typeof req.query.referTo === 'string' ? decodeURIComponent(req.query.referTo) : ''
 
     let modelResource = ControllerHelper.findModelResource(req);
     if (!modelResource.model) {
@@ -19,7 +20,7 @@ export default async function remove(req: ReqType, res: ResType) {
     }
 
     if (!modelResource.config.remove) {
-        return res.redirect(`${req.adminizer.config.routePrefix}/${modelResource.uri}`);
+        return res.redirect(modelResource.uri);
     }
 
     /**
@@ -58,7 +59,6 @@ export default async function remove(req: ReqType, res: ResType) {
         const q: Record<string, ModelAnyField> = {}
         q[fieldId] = record[fieldId]
         destroyedRecord = await modelResource.model.destroy(q, dataAccessor)
-        console.log(destroyedRecord[0])
         // delete relations media manager
         await deleteRelationsMediaManager(req.adminizer, modelResource.name, destroyedRecord)
     } catch (e) {

@@ -19,7 +19,7 @@ export default async function view(req: ReqType, res: ResType) {
 
     let modelResource = ControllerHelper.findModelResource(req);
     if (!modelResource.config.view) {
-        return res.redirect(`${req.adminizer.config.routePrefix}/${modelResource.uri}`);
+        return res.redirect(modelResource.uri);
     }
 
     if (!modelResource.model) {

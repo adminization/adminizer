@@ -28,7 +28,7 @@ export default async function edit(req: ReqType, res: ResType) {
     }
 
     if (!modelResource.config.edit) {
-        return res.redirect(`${req.adminizer.config.routePrefix}/${modelResource.uri}`);
+        return res.redirect(modelResource.uri);
     }
 
     let record;

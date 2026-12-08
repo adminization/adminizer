@@ -587,19 +587,23 @@ export default class Router {
         return Array.isArray(router?.stack) ? router.stack : null;
     }
 
-    public async bindModelRoutes(model: string, policies?: MiddlewareType[]): Promise<void> {
-        if (!policies) policies = this.adminizer.config.middlewares;
+    /**
+     * @param middlewares `config.middlewares` by default: the model routes run them
+     *        before their own policies, as every other route of the panel does
+     */
+    public async bindModelRoutes(model: string, middlewares?: MiddlewareType[]): Promise<void> {
+        const routeMiddlewares = middlewares ?? this.adminizer.config.middlewares;
 
         if (this.modelRoutePatterns.has(model)) {
             this.unbindModelRoutes(model);
         }
-        
+
         const modelConfig = this.adminizer.config.models[model];
         const prefix = `${this.adminizer.config.routePrefix}/model/${model}`;
 
         const registeredPaths: string[] = [];
         const register = (path: string, handler: MiddlewareType, policies: MiddlewareType[] = []) => {
-            this.adminizer.app.all(path, bindWithMiddlewares(this.adminizer, policies!, handler, policies));
+            this.adminizer.app.all(path, bindWithMiddlewares(this.adminizer, routeMiddlewares, handler, policies));
             const patterns = this.modelRoutePatterns.get(model) ?? [];
             patterns.push(new RegExp(`^${path.replace(/:[^/]+/g, '[^/]+')}$`));
             this.modelRoutePatterns.set(model, patterns);

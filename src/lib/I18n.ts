@@ -24,6 +24,11 @@ type I18nOptions = {
 export class I18n {
     private devMode: boolean;
     private static locales: Record<string, LocaleData> = {};
+    /**
+     * Translations the host adds with `appendLocale`: a layer over the panel's own
+     * files, which every request reads again, so the host's words win.
+     */
+    private static appended: Record<string, LocaleData> = {};
     private defaultLocale: string;
     private defaultDirectory: string;
     private directory: string;
@@ -120,7 +125,7 @@ export class I18n {
             locale = this.defaultLocale;
         }
         const localeDictionary = I18n.locales[locale] || {};
-        const translation = localeDictionary[singular];
+        const translation = I18n.appended[locale]?.[singular] ?? localeDictionary[singular];
         if (!translation && this.devMode) {
             this.writeMissingTranslation(locale, singular, plural);
         }
@@ -190,10 +195,13 @@ export class I18n {
     }
 
     public static appendLocale(locale: string, data: any) {
-        I18n.locales[locale] = {...I18n.locales[locale], ...data};
+        I18n.appended[locale] = {...I18n.appended[locale], ...data};
+        I18n.locales[locale] = I18n.locales[locale] || {};
     }
 
-    public static getLocales() {
-        return this.locales
+    /** Every locale with the host's words over the panel's own. */
+    public static getLocales(): Record<string, LocaleData> {
+        return Object.fromEntries(Object.keys(I18n.locales).map((locale) =>
+            [locale, {...I18n.locales[locale], ...I18n.appended[locale]}]));
     }
 }

@@ -8,7 +8,6 @@ import {
     WysiwygOptions
 } from "../interfaces/adminpanelConfig";
 import { Control, ControlType } from "../lib/controls/Control";
-import { ModelAnyField } from "../lib/model/AbstractModel";
 import { isObject } from "./JsUtils";
 import { withAssetVersion } from "./assetVersionHelper";
 import { MediaManagerHandler } from "../lib/media-manager/MediaManagerHandler";
@@ -385,33 +384,16 @@ export function setAssociationValues(field: Field, value: string[]) {
     const config = field.config
     if (!isObject(config)) throw `Type error: config is object`
 
-    const isOptionSelected = (option: string | number | boolean, value: string | number | boolean | (string | number | boolean)[]): boolean => {
-        if (Array.isArray(value)) {
-            return value.includes(option);
-        } else {
-            return (option == value);
-        }
-    }
-
-    const getAssociationValue = (value: ModelAnyField, field: Field): string | string[] => {
-        const displayField = field.modelConfig?.titleField || 'id';
-        if (value === null) return []
-
-        if (Array.isArray(value)) {
-            // a populated record holds objects, a submitted form holds plain identifiers
-            return value
-                .map(val => (val !== null && typeof val === 'object')
-                    ? (val as unknown as { [key: string]: any })[displayField]
-                    : String(val))
-        }
-
-        if (typeof value === 'object') {
-            return (value as { [key: string]: any })[displayField];
-        }
-
-        return String(value);
-    }
-
+    // A populated record holds objects, a submitted form holds plain identifiers:
+    // either way an option is selected by the identifier of the related record
+    const selectedIds = new Set(
+        (value === null || value === undefined ? [] : Array.isArray(value) ? value : [value])
+            .map((item: unknown) => item !== null && typeof item === 'object'
+                ? (item as Record<string, unknown>)[config.identifierField]
+                : item)
+            .filter(id => id !== null && id !== undefined && id !== '')
+            .map(String)
+    );
 
     for (let opt of config.records) {
         const optAny = opt as Record<string, any>;
@@ -433,9 +415,8 @@ export function setAssociationValues(field: Field, value: string[]) {
             value: optAny[config.identifierField],
         });
 
-        if (!isObject(config)) throw `Type error: config is object`
-        if (config.identifierField && isOptionSelected(opt[config.identifierField], getAssociationValue(value, field))) {
-            initValue.push(opt[config.identifierField])
+        if (selectedIds.has(String(optAny[config.identifierField]))) {
+            initValue.push(optAny[config.identifierField])
         }
     }
     return {

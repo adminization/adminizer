@@ -2,6 +2,7 @@ import { Group } from "../models/Group";
 import {Adminizer} from "../lib/Adminizer";
 import { GROUP_FILTER_VISIBILITY_TOKEN } from "../policies/permissionResolvers";
 import { ownershipTransferToken } from "../lib/access-graph/shared";
+import { modelDepartment } from "../helpers/accessRightsHelper";
 
 export default async function bindAccessRights(adminizer: Adminizer) {
     if (adminizer.config.models) {
@@ -17,7 +18,7 @@ export default async function bindAccessRights(adminizer: Adminizer) {
                         id: ownershipTransferToken(resourceName),
                         name: "Transfer ownership",
                         description: "Allows setting the owner of a record explicitly instead of inheriting the current user's one",
-                        department: `Model ${resourceName}`
+                        department: modelDepartment(resourceName)
                     });
                 }
             }

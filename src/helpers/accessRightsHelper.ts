@@ -3,6 +3,11 @@ import {AccessRightsToken, GroupPermissionGrant, PermissionContext} from "../int
 import {Adminizer} from "../lib/Adminizer";
 import {Group} from "../models/Group";
 
+/** The department of the rights of a model resource; the group form names it by the model title. */
+export function modelDepartment(modelName: string): string {
+    return `Model ${modelName}`;
+}
+
 export function parseGroupPermissionGrant(value: unknown): GroupPermissionGrant | null {
     if (
         !value ||
@@ -99,11 +104,11 @@ export class AccessRightsHelper {
     }
 
     public registerModelTokens(modelName: string, department?: string): void {
-        department = department ?? `Model ${modelName}`;
-        this.registerToken({ id: `create-${modelName}-model`, name: "Create", description: "Access to creating record in database", department });
-        this.registerToken({ id: `read-${modelName}-model`, name: "Read", description: "Access to reading records in database", department });
-        this.registerToken({ id: `update-${modelName}-model`, name: "Update", description: "Access to updating records in database", department });
-        this.registerToken({ id: `delete-${modelName}-model`, name: "Delete", description: "Access to deleting records in database", department });
+        department = department ?? modelDepartment(modelName);
+        this.registerToken({ id: `create-${modelName}-model`, name: "Create records", description: "Access to creating record in database", department });
+        this.registerToken({ id: `read-${modelName}-model`, name: "Read records", description: "Access to reading records in database", department });
+        this.registerToken({ id: `update-${modelName}-model`, name: "Update records", description: "Access to updating records in database", department });
+        this.registerToken({ id: `delete-${modelName}-model`, name: "Delete records", description: "Access to deleting records in database", department });
     }
 
     public getTokens(): AccessRightsToken[] {

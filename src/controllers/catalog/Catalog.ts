@@ -47,16 +47,16 @@ export async function catalogController(req: ReqType, res: ResType) {
                         const __catalog = await frontendCatalog.getCatalog();
 
                         return res.json({
-                            items: frontendCatalog.getitemTypes(),
+                            items: frontendCatalog.getitemTypes().map(type => ({...type, name: req.i18n.__(type.name)})),
                             catalog: {
                                 nodes: __catalog,
                                 movingGroupsRootOnly: _catalog.movingGroupsRootOnly ?? false,
-                                catalogName: _catalog.name,
+                                catalogName: req.i18n.__(_catalog.name),
                                 catalogId: _catalog.id,
                                 catalogSlug: _catalog.slug,
                                 idList: idList
                             },
-                            toolsActions: await frontendCatalog.getActions([], 'tools'),
+                            toolsActions: translateActions(req, await frontendCatalog.getActions([], 'tools')),
                             templateComponents: req.adminizer.catalogTemplateComponentHandler.getByCatalog(_catalog.slug)
                         })
                     }
@@ -66,7 +66,7 @@ export async function catalogController(req: ReqType, res: ResType) {
                     case 'getChilds':
                         return res.json({data: await frontendCatalog.getChilds(data.data, req)})
                     case 'getActions':
-                        return res.json({data: await frontendCatalog.getActions(data.items, data.type)})
+                        return res.json({data: translateActions(req, await frontendCatalog.getActions(data.items, data.type))})
                     case 'search':
                         return res.json({data: await frontendCatalog.search(data.s, req)})
                     case "getLocales":
@@ -94,4 +94,9 @@ export async function catalogController(req: ReqType, res: ResType) {
     }
 
     return res.status(405).end();
+}
+
+/** Actions of a catalog with their names in the language of the user. */
+function translateActions<T extends {name: string}>(req: ReqType, actions: T[] | undefined): T[] | undefined {
+    return actions?.map(action => ({...action, name: req.i18n.__(action.name)}));
 }

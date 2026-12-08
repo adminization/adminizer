@@ -215,6 +215,8 @@ export interface Field {
     options?: any;
     relatedModel?: string;
     canCreateRelated?: boolean;
+    /** Part of the options came with the page: the rest are searched here */
+    optionsUrl?: string;
 }
 
 export interface Catalog {

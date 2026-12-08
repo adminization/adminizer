@@ -84,7 +84,14 @@ interface MultiSelectProps
      * If provided, an add button is rendered in the selected-values area.
      */
     onAddNew?: () => void;
+    /**
+     * Finds options by the typed text on the server. `options` then hold only part
+     * of them: the list shows them until the user types.
+     */
+    loadOptions?: (search: string) => Promise<MultiSelectOption[]>;
 }
+
+type MultiSelectOption = MultiSelectProps["options"][number];
 
 const MultiSelect = React.forwardRef<
     HTMLButtonElement,
@@ -109,6 +116,7 @@ const MultiSelect = React.forwardRef<
             mode = 'multiple',
             onOpenItem,
             onAddNew,
+            loadOptions,
             ...props
         },
         ref
@@ -117,6 +125,39 @@ const MultiSelect = React.forwardRef<
         const [selectedValues, setSelectedValues] = React.useState<string[]>(defaultValue);
         const [isPopoverOpen, setIsPopoverOpen] = React.useState(false);
         const [isAnimating, setIsAnimating] = React.useState(false);
+        const [query, setQuery] = React.useState("");
+        const [foundOptions, setFoundOptions] = React.useState<MultiSelectOption[] | null>(null);
+        // Labels of the options found by a search, for the chips of the selected ones
+        const knownOptions = React.useRef(new Map<string, MultiSelectOption>());
+
+        React.useEffect(() => {
+            if (!loadOptions) return;
+            const search = query.trim();
+            if (!search) {
+                setFoundOptions(null);
+                return;
+            }
+            let cancelled = false;
+            const timer = setTimeout(() => {
+                loadOptions(search)
+                    .then((found) => {
+                        if (cancelled) return;
+                        found.forEach((option) => knownOptions.current.set(String(option.value), option));
+                        setFoundOptions(found);
+                    })
+                    .catch(() => {
+                        if (!cancelled) setFoundOptions([]);
+                    });
+            }, 300);
+            return () => {
+                cancelled = true;
+                clearTimeout(timer);
+            };
+        }, [query, loadOptions]);
+
+        const listedOptions = foundOptions ?? options;
+        const findOption = (value: string) =>
+            options.find((o) => o.value === value) ?? knownOptions.current.get(String(value));
 
         React.useEffect(() => {
             if (defaultValue) {
@@ -220,7 +261,7 @@ const MultiSelect = React.forwardRef<
                             <div className={`flex justify-between items-center w-full`}>
                                 <div className="flex flex-wrap items-center">
                                     {selectedValues.slice(0, maxCount).map((value) => {
-                                        const option = options.find((o) => o.value === value);
+                                        const option = findOption(value);
                                         const IconComponent = option?.icon;
                                         return (
                                             <div
@@ -314,15 +355,16 @@ const MultiSelect = React.forwardRef<
                     align="start"
                     onEscapeKeyDown={() => setIsPopoverOpen(false)}
                 >
-                    <Command>
+                    <Command shouldFilter={!loadOptions}>
                         <CommandInput
                             placeholder={search}
                             onKeyDown={handleInputKeyDown}
+                            {...(loadOptions ? { value: query, onValueChange: setQuery } : {})}
                         />
                         <CommandList>
                             <CommandEmpty>{notFound}</CommandEmpty>
                             <CommandGroup>
-                                {options.map((option) => {
+                                {listedOptions.map((option) => {
                                     const isSelected = selectedValues.includes(option.value);
                                     return (
                                         <CommandItem

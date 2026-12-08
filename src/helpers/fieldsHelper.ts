@@ -1,13 +1,15 @@
 import { ActionType, BaseFieldConfig, FieldsTypes, ModelConfig } from "../interfaces/adminpanelConfig";
 import { ModelResource } from "../interfaces/types";
-import { Attribute, ModelAnyInstance } from "../lib/model/AbstractModel";
+import { AbstractModel, Attribute, ModelAnyInstance } from "../lib/model/AbstractModel";
 import { DataAccessor } from "../lib/DataAccessor";
 import { RecordAccessCache } from "../lib/access-graph/RecordAccessCache";
 import { Adminizer } from "../lib/Adminizer";
 export type Field = {
 	config: BaseFieldConfig & {
-		/** @deprecated record should not be in config anymore */
+		/** Options of an association field, see `FieldsHelper.loadAssociations` */
 		records?: Record<string, any>[]
+		/** The related model has more records than `records` hold: the form searches the rest */
+		recordsTruncated?: boolean
 		file?: string
 		key?: string
 		required?: boolean
@@ -39,72 +41,128 @@ export function getVisibleFields(fields: Fields): Fields {
 	}, {});
 }
 
+/**
+ * How many options of an association field a form gets with the page. A larger related
+ * table is not loaded whole: the field finds the rest by a search request
+ * (`FieldsHelper.findAssociationOptions`).
+ */
+export const ASSOCIATION_OPTIONS_LIMIT = 100;
+
+/**
+ * The field that names a related record: `titleField` of the related model, else
+ * `title`, else `name`, else the identifier. `has` tells whether the record (or the
+ * model) has a field.
+ */
+export function associationDisplayField(
+	modelConfig: ModelConfig | undefined,
+	has: (key: string) => boolean,
+	identifierField: string
+): string {
+	if (modelConfig?.titleField) return modelConfig.titleField;
+	if (has('title')) return 'title';
+	if (has('name')) return 'name';
+	return identifierField;
+}
+
+/** Identifiers in the value of an association field: populated records, plain identifiers or a comma list. */
+export function associationIds(value: unknown, identifierField: string): unknown[] {
+	if (value === null || value === undefined) return [];
+	const items = Array.isArray(value)
+		? value
+		: typeof value === 'string' ? value.split(',') : [value];
+	return items
+		.map((item) => item !== null && typeof item === 'object' ? (item as Record<string, unknown>)[identifierField] : item)
+		.filter((id) => id !== null && id !== undefined && id !== '');
+}
+
+type AssociationTarget = {
+	Model: AbstractModel<any>;
+	dataAccessor: DataAccessor;
+	identifierField: string;
+	displayField: string;
+};
+
 export class FieldsHelper {
+	private static associationTarget(
+		req: ReqType,
+		field: Field,
+		recordAccessCache: RecordAccessCache
+	): AssociationTarget | undefined {
+		const modelName = field.model.model || field.model.collection;
+		if (!modelName) {
+			Adminizer.log.error('No model found for field: ', field);
+			return undefined;
+		}
+
+		const resolvedModelName = req.adminizer.modelHandler.resolveAssociationResource(modelName, field.model.resourceName);
+		const Model = resolvedModelName ? req.adminizer.modelHandler.getResource(resolvedModelName) : undefined;
+		if (!Model || !resolvedModelName) {
+			return undefined;
+		}
+
+		const modelResource: ModelResource = {
+			name: resolvedModelName,
+			config: req.adminizer.config.models[resolvedModelName] as ModelConfig,
+			model: Model,
+			uri: `${req.adminizer.config.routePrefix}/model/${resolvedModelName}`
+		};
+		const identifierField = field.config.identifierField ?? Model.primaryKey ?? 'id';
+		return {
+			Model,
+			dataAccessor: new DataAccessor(req.adminizer, req.user, modelResource, "view", recordAccessCache),
+			identifierField,
+			displayField: associationDisplayField(field.modelConfig, (key) => key in (Model.attributes ?? {}), identifierField),
+		};
+	}
+
 	/**
-	 * Load list of records for all associations into `fields`
+	 * Load the options of every association field into `fields[key].config.records`:
+	 * the first `ASSOCIATION_OPTIONS_LIMIT` records of the related model by its display
+	 * field and the records selected in `values`. A view gets the selected records only.
+	 * `recordsTruncated` marks a field whose related model has more: the form searches it.
 	 *
-	 * @param req
-	 * @param {Object} fields
-	 * @param user
-	 * @param action
-	 * @deprecated this method has overload association tree on each request that is not optimize
+	 * @param values the record shown by the form, or the values submitted to it
 	 */
-	// TODO: make separate request for all dropdown relations by api call
 	public static async loadAssociations(
 		req: ReqType,
 		fields: Fields,
 		action?: ActionType,
-		recordAccessCache: RecordAccessCache = new RecordAccessCache()
+		recordAccessCache: RecordAccessCache = new RecordAccessCache(),
+		values?: Record<string, unknown>
 	): Promise<Fields> {
 		// `getFieldsConfig()` returns undefined when the user has no rights on the model at all
 		if (!fields) {
 			return {};
 		}
 
-		/**
-		 * Load all associated records for given field key
-		 *
-		 * @param {string} key
-		 * @param user
-		 * @param action
-		 */
-		let loadAssoc = async function (key: string, action?: ActionType) {
-			let fieldConfigConfig = fields[key].config;
+		const loadAssoc = async (key: string) => {
+			const fieldConfigConfig = fields[key].config;
 			if (fieldConfigConfig.type !== 'association' && fieldConfigConfig.type !== 'association-many') {
 				return;
 			}
 			fieldConfigConfig.records = [];
+			fieldConfigConfig.recordsTruncated = false;
 
-			let modelName = fields[key].model.model || fields[key].model.collection;
-
-			if (!modelName) {
-				Adminizer.log.error('No model found for field: ', fields[key]);
+			// One cache for every dropdown of the page: the record-access lookups are identical
+			const target = FieldsHelper.associationTarget(req, fields[key], recordAccessCache);
+			if (!target) {
 				return;
 			}
+			const {Model, dataAccessor, identifierField, displayField} = target;
 
-			const resolvedModelName = req.adminizer.modelHandler.resolveAssociationResource(
-				modelName,
-				fields[key].model.resourceName
-			);
-			let Model = resolvedModelName ? req.adminizer.modelHandler.getResource(resolvedModelName) : undefined;
-			if (!Model || !resolvedModelName) {
-				return;
-			}
-
-			let list: ModelAnyInstance[];
+			let list: ModelAnyInstance[] = [];
 			try {
-				// adding deprecated records array to config for association widget
-				Adminizer.log.warn("Warning: executing malicious job trying to add a huge amount of records in field config," +
-					" please rewrite this part of code in the nearest future");
-				let modelResource: ModelResource = {
-					name: resolvedModelName,
-					config: req.adminizer.config.models[resolvedModelName] as ModelConfig,
-					model: Model,
-					uri: `${req.adminizer.config.routePrefix}/model/${resolvedModelName}`
-				};
-				// One cache for every dropdown of the page: the record-access lookups are identical
-				let dataAccessor = new DataAccessor(req.adminizer, req.user, modelResource, "view", recordAccessCache);
-				list = await Model.find({}, dataAccessor);
+				if (action !== 'view') {
+					list = await Model.find({sort: `${displayField} ASC`, limit: ASSOCIATION_OPTIONS_LIMIT + 1}, dataAccessor) as ModelAnyInstance[];
+					fieldConfigConfig.recordsTruncated = list.length > ASSOCIATION_OPTIONS_LIMIT;
+					list = list.slice(0, ASSOCIATION_OPTIONS_LIMIT);
+				}
+
+				const loaded = new Set(list.map((record) => String(record[identifierField])));
+				const missing = associationIds(values?.[key], identifierField).filter((id) => !loaded.has(String(id)));
+				if (missing.length) {
+					list.push(...await Model.find({where: {[identifierField]: {in: missing}}}, dataAccessor) as ModelAnyInstance[]);
+				}
 			} catch (e) {
 				Adminizer.log.error(e)
 				throw new Error("FieldsHelper > loadAssociations error");
@@ -113,9 +171,9 @@ export class FieldsHelper {
 			fieldConfigConfig.records = list;
 		};
 
-		for await (let key of Object.keys(fields)) {
+		for (const key of Object.keys(fields)) {
 			try {
-				await loadAssoc(key, action);
+				await loadAssoc(key);
 			} catch (e) {
 				Adminizer.log.error(e);
 				return e;
@@ -123,6 +181,35 @@ export class FieldsHelper {
 		}
 
 		return fields
+	}
+
+	/**
+	 * Options of an association field found by its display field: the search of a form
+	 * whose field got only the first `ASSOCIATION_OPTIONS_LIMIT` records with the page.
+	 */
+	public static async findAssociationOptions(
+		req: ReqType,
+		field: Field,
+		search: string,
+		recordAccessCache: RecordAccessCache = new RecordAccessCache()
+	): Promise<ModelAnyInstance[]> {
+		const target = FieldsHelper.associationTarget(req, field, recordAccessCache);
+		if (!target) {
+			return [];
+		}
+		const {Model, dataAccessor, identifierField, displayField} = target;
+
+		let where: Record<string, unknown> = {};
+		if (search && displayField === identifierField) {
+			// A related model named by its identifier is searched by an exact identifier
+			const isNumber = Model.attributes?.[identifierField]?.type === 'number';
+			if (isNumber && !/^\d+$/.test(search)) return [];
+			where = {[identifierField]: isNumber ? Number(search) : search};
+		} else if (search) {
+			where = {[displayField]: {contains: search}};
+		}
+
+		return await Model.find({where, sort: `${displayField} ASC`, limit: ASSOCIATION_OPTIONS_LIMIT}, dataAccessor) as ModelAnyInstance[];
 	}
 }
 

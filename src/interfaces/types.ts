@@ -54,6 +54,8 @@ export interface PropsField {
     options?: Record<string, any> | Record<string, any>[]
     relatedModel?: string;
     canCreateRelated?: boolean;
+    /** An association field got only part of its options with the page: it searches the rest here */
+    optionsUrl?: string;
 }
 
 export interface DiffChanges {

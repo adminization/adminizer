@@ -1,6 +1,6 @@
 import { ModelResource, PropsField } from "../interfaces/types";
 import inertiaActionsHelper, { Actions } from "./inertiaActionsHelper";
-import { Fields, Field } from "./fieldsHelper";
+import { Fields, Field, associationDisplayField, associationIds } from "./fieldsHelper";
 import {
     BaseFieldConfig,
     HandsontableOptions, MediaManagerOptionsField,
@@ -127,6 +127,7 @@ export default async function inertiaAddHelper(req: ReqType, modelResource: Mode
         let value = values ? values[key] : undefined
         let relatedModel: string | undefined = undefined
         let canCreateRelated = false
+        let optionsUrl: string | undefined = undefined
         const controlContext = `${modelResource.name}.${key}`
 
         //@ts-ignore TODO: fix field type
@@ -187,6 +188,9 @@ export default async function inertiaAddHelper(req: ReqType, modelResource: Mode
             const { initValue, initOptions } = setAssociationValues(field, value as string[])
             options = initOptions
             value = initValue
+            if (fieldConfig.recordsTruncated && !view) {
+                optionsUrl = `${modelResource.uri}/association-options/${record ? 'edit' : 'add'}/${key}`
+            }
             const rawRelatedModel = (field.model?.model || field.model?.collection) as string | undefined
             // `model`/`collection` is the host ORM model name, not an Adminizer resource name:
             // resolve it the same way FieldsHelper.loadAssoc does, otherwise a host model that
@@ -268,6 +272,7 @@ export default async function inertiaAddHelper(req: ReqType, modelResource: Mode
             options: options,
             relatedModel: relatedModel,
             canCreateRelated: canCreateRelated,
+            optionsUrl: optionsUrl,
         })
     }
     return props
@@ -378,6 +383,16 @@ export function getControl(
     return defaultControl;
 }
 
+/** The option of an association field for a related record. */
+export function associationOption(field: Field, record: Record<string, any>): { label: any, value: any } {
+    const config = field.config
+    const displayField = associationDisplayField(field.modelConfig, (key) => typeof record[key] !== 'undefined', config.identifierField)
+    return {
+        label: typeof config.displayModifier === 'function' ? config.displayModifier(record) : record[displayField],
+        value: record[config.identifierField],
+    }
+}
+
 export function setAssociationValues(field: Field, value: string[]) {
     let options = []
     let initValue: string[] = []
@@ -386,37 +401,13 @@ export function setAssociationValues(field: Field, value: string[]) {
 
     // A populated record holds objects, a submitted form holds plain identifiers:
     // either way an option is selected by the identifier of the related record
-    const selectedIds = new Set(
-        (value === null || value === undefined ? [] : Array.isArray(value) ? value : [value])
-            .map((item: unknown) => item !== null && typeof item === 'object'
-                ? (item as Record<string, unknown>)[config.identifierField]
-                : item)
-            .filter(id => id !== null && id !== undefined && id !== '')
-            .map(String)
-    );
+    const selectedIds = new Set(associationIds(value, config.identifierField).map(String));
 
     for (let opt of config.records) {
-        const optAny = opt as Record<string, any>;
-
-        const displayField = typeof field.modelConfig?.titleField !== 'undefined'
-            ? field.modelConfig.titleField
-            : typeof optAny.title !== 'undefined'
-                ? 'title'
-                : typeof optAny.name !== 'undefined'
-                    ? 'name'
-                    : config.identifierField;
-
-        const label = typeof config.displayModifier === 'function'
-            ? config.displayModifier(opt)
-            : optAny[displayField];
-
-        options.push({
-            label,
-            value: optAny[config.identifierField],
-        });
-
-        if (selectedIds.has(String(optAny[config.identifierField]))) {
-            initValue.push(optAny[config.identifierField])
+        const option = associationOption(field, opt)
+        options.push(option);
+        if (selectedIds.has(String(option.value))) {
+            initValue.push(option.value)
         }
     }
     return {

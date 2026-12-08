@@ -47,8 +47,9 @@ export default async function edit(req: ReqType, res: ResType) {
 
     let fields = dataAccessor.getFieldsConfig();
 
-    // add deprecated 'records' to config
-    fields = await FieldsHelper.loadAssociations(req, fields, "edit", dataAccessor.recordAccessCache);
+    // Options of association fields; a failed save gives the form back with the submitted selection
+    const isPost = req.method.toUpperCase() === 'POST';
+    fields = await FieldsHelper.loadAssociations(req, fields, "edit", dataAccessor.recordAccessCache, isPost ? {...record, ...req.body} : record);
 
     // Save
     if (req.method.toUpperCase() === 'POST') {

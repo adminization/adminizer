@@ -12,6 +12,7 @@ import {Field, Media} from "@/types";
 import MultiSelect from "@/components/multi-select.tsx";
 import {Layout} from '@/components/media-manager/Item.tsx';
 import {useRelationStack} from "@/components/relation/RelationDialogStack";
+import {adminApi} from "@/lib/admin-api";
 
 const MediaLazy = lazy(() => import('@/components/media-manager/media-manager.tsx'));
 
@@ -84,6 +85,12 @@ const FieldRenderer: FC<{
     const handleAssociationChange = useCallback((value: string[]) => {
         onChange(field.name, value)
     }, [onChange, field.name])
+
+    // A large related model comes with part of its options: the rest are searched on the server
+    const loadAssociationOptions = useMemo(() => field.optionsUrl
+        ? async (search: string) =>
+            (await adminApi.getJson<{ options: { label: string, value: string }[] }>(field.optionsUrl!, {params: {search}})).data.options
+        : undefined, [field.optionsUrl])
 
     const handleMediaChange = useCallback((mediaList: Media[]) => {
         const transformedData = mediaList.map(media => (
@@ -192,6 +199,7 @@ const FieldRenderer: FC<{
                     maxCount={10}
                     onOpenItem={handleOpenItem}
                     onAddNew={handleAddNew}
+                    loadOptions={loadAssociationOptions}
                     className={`${processing ? 'pointer-events-none' : ''} scroll-pt-30 scroll-mt-30`}
                 />
             )

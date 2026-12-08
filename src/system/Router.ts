@@ -6,6 +6,7 @@ import _add from "../controllers/add";
 import _view from "../controllers/view";
 import _remove from "../controllers/remove";
 import _inlineUpdate from "../controllers/inlineUpdate";
+import { associationOptions } from "../controllers/associationOptions";
 import _filterFields from "../controllers/filter-fields/filterFields";
 import { getSavedFilters, saveFilter, deleteFilter, applyTemporaryFilter, getTemporaryFilter } from "../controllers/filter-fields/savedFilters";
 import { getAllUserFilters } from "../controllers/filter-fields/getAllUserFilters";
@@ -520,6 +521,18 @@ export default class Router {
         adminizer.app.patch(
             resourceRoute('/inline/:id'),
             withPolicies(_inlineUpdate, requireAuthAPI(), requirePermission(modelUpdateToken))
+        );
+
+        /**
+         * Search of the options of an association field in the add and edit forms
+         */
+        adminizer.app.get(
+            resourceRoute('/association-options/add/:field'),
+            withPolicies(associationOptions("add"), requireAuthAPI(), requirePermission(modelCreateToken))
+        );
+        adminizer.app.get(
+            resourceRoute('/association-options/edit/:field'),
+            withPolicies(associationOptions("edit"), requireAuthAPI(), requirePermission(modelUpdateToken))
         );
 
         /**

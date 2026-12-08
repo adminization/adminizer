@@ -27,8 +27,9 @@ export default async function add(req: ReqType, res: ResType) {
     let dataAccessor = new DataAccessor(req.adminizer, req.user, modelResource, "add");
     let fields = dataAccessor.getFieldsConfig();
 
-    // add deprecated 'records' to config
-    fields = await FieldsHelper.loadAssociations(req, fields, "add", dataAccessor.recordAccessCache);
+    // Options of association fields; a failed save gives the form back with the submitted selection
+    const isPost = req.method.toUpperCase() === 'POST';
+    fields = await FieldsHelper.loadAssociations(req, fields, "add", dataAccessor.recordAccessCache, isPost ? req.body : undefined);
 
     let data: Record<string, any> | undefined; //submitted field values, kept only to refill the form after a failed save
     let errors: Record<string, string> | undefined; //per field save errors

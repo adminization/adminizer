@@ -666,7 +666,7 @@ export interface BaseFieldConfig {
     /**
      * Options for widgets like 'Navigation', 'Schedule'
      * */
-    options?: ScheduleOptionsField | MediaManagerOptionsField | TuiEditorOptions | RangeType | WysiwygOptions | HandsontableOptions | JsonEditorOptions
+    options?: ScheduleOptionsField | MediaManagerOptionsField | TuiEditorOptions | RangeType | WysiwygOptions | HandsontableOptions | JsonEditorOptions | AssociationOptionsField
     /**
      * Function that makes data modification on list view
      * */
@@ -739,6 +739,16 @@ export interface BaseFieldConfig {
 export interface TuiEditorFieldConfig extends BaseFieldConfig {
     type: 'tui' | 'tuieditor' | 'toast-ui'
     options: TuiEditorOptions
+}
+
+/** Options of an `association` / `association-many` field */
+export interface AssociationOptionsField {
+    /**
+     * The condition the options of the field are narrowed by, ANDed into their query
+     * and their search. A record already selected stays an option. For example
+     * `{ parentId: null }` offers products without their variants.
+     */
+    where?: CriteriaWhere
 }
 
 export interface MediaManagerOptionsField {

@@ -1,4 +1,5 @@
-import { ActionType, BaseFieldConfig, FieldsTypes, ModelConfig } from "../interfaces/adminpanelConfig";
+import { ActionType, AssociationOptionsField, BaseFieldConfig, FieldsTypes, ModelConfig } from "../interfaces/adminpanelConfig";
+import { CriteriaWhere } from "../interfaces/queryCriteria";
 import { ModelResource } from "../interfaces/types";
 import { AbstractModel, Attribute, ModelAnyInstance } from "../lib/model/AbstractModel";
 import { DataAccessor } from "../lib/DataAccessor";
@@ -102,6 +103,8 @@ type AssociationTarget = {
 	dataAccessor: DataAccessor;
 	identifierField: string;
 	displayField: string;
+	/** `options.where` of the field: the options are narrowed by it */
+	where?: CriteriaWhere;
 };
 
 export class FieldsHelper {
@@ -129,11 +132,13 @@ export class FieldsHelper {
 			uri: `${req.adminizer.config.routePrefix}/model/${resolvedModelName}`
 		};
 		const identifierField = field.config.identifierField ?? Model.primaryKey ?? 'id';
+		const where = (field.config.options as AssociationOptionsField | undefined)?.where;
 		return {
 			Model,
 			dataAccessor: new DataAccessor(req.adminizer, req.user, modelResource, "view", recordAccessCache),
 			identifierField,
 			displayField: associationDisplayField(field.modelConfig, (key) => key in (Model.attributes ?? {}), identifierField),
+			where: where && Object.keys(where).length > 0 ? where : undefined,
 		};
 	}
 
@@ -175,7 +180,11 @@ export class FieldsHelper {
 			let list: ModelAnyInstance[] = [];
 			try {
 				if (action !== 'view') {
-					list = await Model.find({sort: `${displayField} ASC`, limit: ASSOCIATION_OPTIONS_LIMIT + 1}, dataAccessor) as ModelAnyInstance[];
+					list = await Model.find({
+						...(target.where ? {where: target.where} : {}),
+						sort: `${displayField} ASC`,
+						limit: ASSOCIATION_OPTIONS_LIMIT + 1,
+					}, dataAccessor) as ModelAnyInstance[];
 					fieldConfigConfig.recordsTruncated = list.length > ASSOCIATION_OPTIONS_LIMIT;
 					list = list.slice(0, ASSOCIATION_OPTIONS_LIMIT);
 				}
@@ -221,16 +230,18 @@ export class FieldsHelper {
 		}
 		const {Model, dataAccessor, identifierField, displayField} = target;
 
-		let where: Record<string, unknown> = {};
+		let searchWhere: CriteriaWhere | undefined;
 		if (search && displayField === identifierField) {
 			// A related model named by its identifier is searched by an exact identifier
 			const isNumber = Model.attributes?.[identifierField]?.type === 'number';
 			if (isNumber && !/^\d+$/.test(search)) return [];
-			where = {[identifierField]: isNumber ? Number(search) : search};
+			searchWhere = {[identifierField]: isNumber ? Number(search) : search};
 		} else if (search) {
-			where = {[displayField]: {contains: search}};
+			searchWhere = {[displayField]: {contains: search}};
 		}
 
+		const conditions = [target.where, searchWhere].filter((condition): condition is CriteriaWhere => !!condition);
+		const where = conditions.length > 1 ? {and: conditions} : conditions[0] ?? {};
 		return await Model.find({where, sort: `${displayField} ASC`, limit: ASSOCIATION_OPTIONS_LIMIT}, dataAccessor) as ModelAnyInstance[];
 	}
 }

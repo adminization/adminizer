@@ -30,7 +30,7 @@ describe("association options", () => {
         await Promise.all(connections.splice(0).map((orm) => orm.close()));
     });
 
-    async function buildContext(cityCount: number) {
+    async function buildContext(cityCount: number, placeConfig: Record<string, unknown> = {}) {
         const orm = new Sequelize({dialect: "sqlite", storage: ":memory:", logging: false});
         connections.push(orm);
         const CityModel = orm.define("City", {name: DataTypes.STRING});
@@ -41,14 +41,14 @@ describe("association options", () => {
 
         const adapter = new SequelizeAdapter(orm);
         const adminizer = new Adminizer([adapter]);
-        adminizer.config = {routePrefix: "/admin", auth: {enable: false}, models: {City: {}, Place: {}}} as any;
+        adminizer.config = {routePrefix: "/admin", auth: {enable: false}, models: {City: {}, Place: placeConfig}} as any;
         // The form actions are not under test: the menu is built by Adminizer.init()
         (adminizer as any).menuHelper = {hasGlobalActions: () => false};
         const placeModel = new adapter.Model("Place", PlaceModel);
         adminizer.modelHandler.add("City", new adapter.Model("City", CityModel));
         adminizer.modelHandler.add("Place", placeModel);
 
-        const modelResource = {name: "Place", config: {add: true, edit: true}, model: placeModel, uri: "/admin/model/Place"} as any;
+        const modelResource = {name: "Place", config: {add: true, edit: true, ...placeConfig}, model: placeModel, uri: "/admin/model/Place"} as any;
         const req = {
             adminizer,
             user: {id: 1, isAdministrator: true},
@@ -131,5 +131,17 @@ describe("association options", () => {
         expect(await send("city", "City 150")).toEqual({status: 200, body: {options: [{label: "City 150", value: 150}]}});
         expect((await send("title", "x")).status).toBe(404);
         expect((await send("missing", "x")).status).toBe(404);
+    });
+
+    it("narrows the options and their search by options.where, keeping the selected record", async () => {
+        const ctx = await buildContext(150, {fields: {city: {options: {where: {name: {endsWith: "5"}}}}}});
+        const fields = await FieldsHelper.loadAssociations(ctx.req, ctx.fieldsFor("edit"), "edit", undefined, {city: 7});
+        const loaded = ids(fields.city.config.records!);
+        expect(loaded.slice(0, 3)).toEqual([5, 15, 25]);
+        expect(loaded).toHaveLength(16);
+        expect(loaded.at(-1)).toBe(7);
+        expect(fields.city.config.recordsTruncated).toBe(false);
+
+        expect(ids(await FieldsHelper.findAssociationOptions(ctx.req, ctx.fieldsFor("edit").city, "City 1"))).toEqual([105, 115, 125, 135, 145]);
     });
 });

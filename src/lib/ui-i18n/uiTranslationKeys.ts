@@ -86,7 +86,8 @@ export const COMMON_UI_TRANSLATION_KEYS = [
     "Field",
     "Type",
     "Required",
-    "Language"
+    "Language",
+    "Toggle Sidebar"
 ] as const;
 
 export const FILTER_UI_TRANSLATION_KEYS = [
@@ -297,8 +298,7 @@ export const USER_FILTERS_UI_TRANSLATION_KEYS = [
     "Unknown",
     "Reset",
     "found",
-    "User Filters",
-    "Toggle Sidebar"
+    "User Filters"
 ] as const;
 
 export const DOCS_UI_TRANSLATION_KEYS = [

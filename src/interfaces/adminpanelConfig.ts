@@ -6,6 +6,7 @@ import {GridSettings as HandsontableSettings} from "handsontable/settings";
 import {Group} from "../models/Group";
 import {User} from "../models/User";
 import {InternalModelAccessMap} from "./internalModelAccess";
+import {CriteriaWhere} from "./queryCriteria";
 
 /**
  * Controller function type - async function that handles requests and returns a response
@@ -489,15 +490,11 @@ export interface ModelConfig {
         }
 
         /**
-         * Allows you to filter records by criteria,
-         * by default the first one will be selected if filters are specified.
+         * The condition of the list: ANDed into every query of the list, its counters,
+         * the counters of saved filters, the export and the feeds.
+         * For example `{ parentId: null }` lists products without their variants.
          */
-        filter?: {
-            [key: string]: {
-                name: string
-                criteria: Record<string, any>
-            }
-        }
+        where?: CriteriaWhere
     } | boolean
     /**
      * Configuration for 'create model' action or disabling/enabling it

@@ -52,6 +52,13 @@ export class ListQueryBuilder {
         this.fieldsArray = this.fieldsArray.concat(Object.keys(this.fields));
     }
 
+    /** `list.where` of the model config: every query of the list and its counters are narrowed by it. */
+    private listWhere(): CriteriaWhere | undefined {
+        const list = this.dataAccessor?.modelResource?.config?.list;
+        const where = typeof list === 'object' ? list.where : undefined;
+        return where && Object.keys(where).length > 0 ? where : undefined;
+    }
+
     /**
      * Public method to build WHERE clause without executing query
      * Useful for external execution (e.g., direct adapter calls)
@@ -70,6 +77,7 @@ export class ListQueryBuilder {
         const offset = (params.page - 1) * params.limit;
 
         // Execute queries in parallel
+        const listWhere = this.listWhere();
         const [data, total, filtered] = await Promise.all([
             this.model.find({
                 where: whereClause,
@@ -78,7 +86,7 @@ export class ListQueryBuilder {
                 skip: offset,
                 select: this.buildSelect(params.fields)
             }, this.dataAccessor),
-            this.model.count({}, this.dataAccessor),
+            this.model.count(listWhere ? {where: listWhere} : {}, this.dataAccessor),
             this.model.count({where: whereClause}, this.dataAccessor)
         ]);
 
@@ -98,7 +106,13 @@ export class ListQueryBuilder {
      */
     private buildWhere(params: ListQueryBuilderParams): CriteriaWhere {
         const conditions: CriteriaWhere[] = [];
-        
+
+        // 0. The condition of the list in the model config
+        const listWhere = this.listWhere();
+        if (listWhere) {
+            conditions.push(listWhere);
+        }
+
         // 1. Filters from FilterCondition
         if (params.filters && params.filters.length > 0) {
             const filterCondition = this.buildConditionGroup(params.filters, 'AND');

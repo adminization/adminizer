@@ -1,13 +1,8 @@
-import { Widget, WidgetLayoutItem } from "@/types";
+import { Widget } from "@/types";
 import { adminApi } from "@/lib/admin-api";
+import { layoutWidgets, type WidgetsLayouts } from "@/lib/widgets-grid";
 
-export interface WidgetsLayouts {
-    lg: WidgetLayoutItem[],
-    md: WidgetLayoutItem[],
-    sm: WidgetLayoutItem[],
-    xs: WidgetLayoutItem[],
-    xxs: WidgetLayoutItem[]
-}
+export type { WidgetsLayouts };
 
 export async function initializeWidgets(): Promise<{
     layout: WidgetsLayouts;
@@ -63,7 +58,6 @@ export async function initializeWidgets(): Promise<{
         // If using default widgets, generate layout on frontend
         if (!hasSavedWidgets && defaultWidgetIds.length > 0) {
             const addedWidgets: Widget[] = [];
-            let x = 0, y = 0;
 
             // Mark default widgets as added
             allWidgets.forEach(widget => {
@@ -73,29 +67,8 @@ export async function initializeWidgets(): Promise<{
                 }
             });
 
-            // Generate layout for all breakpoints
-            const generatedLayout: WidgetsLayouts = { lg: [], md: [], sm: [], xs: [], xxs: [] };
-
-            addedWidgets.forEach(widget => {
-                const w = widget.size?.w || 1;
-                const h = widget.size?.h || 1;
-                const layoutItem: WidgetLayoutItem = { x, y, w, h, i: widget.id, id: widget.id };
-
-                generatedLayout.lg.push(layoutItem);
-                generatedLayout.md.push(layoutItem);
-                generatedLayout.sm.push({ ...layoutItem, w: Math.min(w, 4) });
-                generatedLayout.xs.push({ ...layoutItem, w: Math.min(w, 3) });
-                generatedLayout.xxs.push({ ...layoutItem, w: 2 });
-
-                x += w;
-                if (x >= 12) {
-                    x = 0;
-                    y += h;
-                }
-            });
-
             finalWidgetsDB = addedWidgets;
-            finalLayoutDB = generatedLayout;
+            finalLayoutDB = layoutWidgets(addedWidgets);
 
             // Clear localStorage when using defaults
             localStorage.removeItem('widgetsData');

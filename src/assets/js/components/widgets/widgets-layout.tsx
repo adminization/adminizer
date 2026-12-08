@@ -21,7 +21,7 @@ import WidgetItem from "@/components/widgets/widget-item.tsx";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import {usePage} from "@inertiajs/react";
-import {WidgetsLayouts} from "@/lib/widgets-service.ts";
+import {appendWidget, WIDGET_GRID_COLS, type WidgetsLayouts} from "@/lib/widgets-grid";
 
 
 interface WidgetLayoutProps extends SharedData {
@@ -126,35 +126,7 @@ const WidgetLayout = () => {
             }
         } else {
             const widget = widgets.find(e => e.id === id);
-            const w = widget?.size ? widget.size.w : 1;
-            const h = widget?.size ? widget.size.h : 1;
-
-            let x = currentLayout.length === 0 ? 0 :
-                ((currentLayout[currentLayout.length - 1].x + currentLayout[currentLayout.length - 1].w) > 8 ||
-                (currentLayout[currentLayout.length - 1].x + currentLayout[currentLayout.length - 1].w + w) > 8
-                    ? 0
-                    : (currentLayout[currentLayout.length - 1].x + currentLayout[currentLayout.length - 1].w));
-
-            const y = 0;
-
-            const newItem = {
-                x,
-                y,
-                w,
-                h,
-                i: id,
-                id: widget?.id as string,
-            };
-
-            // Add the newItem to all breakpoints
-            for (const breakpoint in newLayout) {
-                if (!newLayout[breakpoint as keyof WidgetsLayouts].some(item => item.i === id)) {
-                    newLayout[breakpoint as keyof WidgetsLayouts] = [
-                        ...newLayout[breakpoint as keyof WidgetsLayouts],
-                        {...newItem}
-                    ];
-                }
-            }
+            newLayout = appendWidget(newLayout, {id, size: widget?.size});
         }
 
         setWidgets(updatedWidgets);
@@ -253,7 +225,7 @@ const WidgetLayout = () => {
                                 //@ts-ignore
                                 layouts={layout}
                                 breakpoints={{lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0}}
-                                cols={{lg: 8, md: 6, sm: 4, xs: 2, xxs: 1}}
+                                cols={WIDGET_GRID_COLS}
                                 rowHeight={131}
                                 //@ts-ignore
                                 onDragStop={handleLayoutChange}

@@ -69,14 +69,20 @@ export default async function inlineUpdate(req: ReqType, res: ResType) {
         return res.status(403).json({ error: `Field '${fieldName}' type does not support inline editing` });
     }
 
+    // A cleared number is null where the model allows it, and not a number elsewhere
+    const clearedNumber = newValue === '' && ['integer', 'number', 'float', 'range'].includes(fieldType);
+    if (clearedNumber && fieldConfig.model?.allowNull !== true) {
+        return res.status(400).json({ error: 'Invalid number' });
+    }
+
     // Validate value
-    const validationError = validateInlineValue(newValue, baseConfig, fieldType);
+    const validationError = clearedNumber ? null : validateInlineValue(newValue, baseConfig, fieldType);
     if (validationError) {
         return res.status(400).json({ error: validationError });
     }
 
     // Convert value based on field type
-    const convertedValue = convertInlineValue(newValue, fieldType);
+    const convertedValue = clearedNumber ? null : convertInlineValue(newValue, fieldType);
 
     // Update record
     const id = req.params.id;

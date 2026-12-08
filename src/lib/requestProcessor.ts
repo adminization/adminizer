@@ -42,6 +42,10 @@ export class RequestProcessor {
             // }
 
             if (field.model.type === 'number') {
+                // A cleared input of a nullable number stays "": the controller saves it as null
+                if (postParams[key] === "" && field.model.allowNull === true) {
+                    continue;
+                }
                 if (field.config.type === "boolean" && typeof postParams[key] === "boolean") {
                     postParams[key] = postParams[key] ? 1 : 0
                 }

@@ -297,7 +297,8 @@ export const USER_FILTERS_UI_TRANSLATION_KEYS = [
     "Unknown",
     "Reset",
     "found",
-    "User Filters"
+    "User Filters",
+    "Toggle Sidebar"
 ] as const;
 
 export const DOCS_UI_TRANSLATION_KEYS = [

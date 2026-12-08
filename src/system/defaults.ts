@@ -84,8 +84,20 @@ let adminpanelConfig: AdminpanelConfig = {
                 isAdministrator: {
                     title: 'is administrator'
                 },
-                isConfirme: {
-                    title: 'is confirme'
+                isConfirmed: {
+                    title: 'Confirmed'
+                },
+                email: {
+                    title: 'Email'
+                },
+                avatar: {
+                    title: 'Avatar'
+                },
+                expires: {
+                    title: 'Expires'
+                },
+                widgets: {
+                    title: 'Widgets'
                 }
             },
             list: {
@@ -116,6 +128,20 @@ let adminpanelConfig: AdminpanelConfig = {
             },
             edit: {
                 controller: editGroup
+            },
+            fields: {
+                name: {
+                    title: 'Name'
+                },
+                description: {
+                    title: 'Description'
+                },
+                tokens: {
+                    title: 'Rights'
+                },
+                users: {
+                    title: 'Users'
+                }
             },
             list: {
                 fields: {

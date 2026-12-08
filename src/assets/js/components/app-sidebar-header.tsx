@@ -12,6 +12,7 @@ import { LoaderCircle, History } from "lucide-react";
 import { Link, usePage } from "@inertiajs/react";
 import { Button } from '@/components/ui/button';
 import { ShellSlot } from '@/components/shell-slot';
+import { useI18n } from '@/hooks/use-i18n';
 
 export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: BreadcrumbItemType[] }) {
     return (
@@ -31,9 +32,10 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
 
 /** Stock left part of the header: the sidebar toggle and breadcrumbs. */
 function HeaderStart({ breadcrumbs = [] }: { breadcrumbs?: BreadcrumbItemType[] }) {
+    const { t } = useI18n();
     return (
         <>
-            <SidebarTrigger className="-ml-1" />
+            <SidebarTrigger className="-ml-1" label={t('Toggle Sidebar')} />
             <Breadcrumbs breadcrumbs={breadcrumbs} />
         </>
     );

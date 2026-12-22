@@ -82,7 +82,17 @@ interface AdminApi {
     deleteJson<T>(url: string, data?: unknown, options?: HttpRequestOptions): Promise<HttpResponse<T>>;
 }
 
+interface AxiosCompatRequestConfig extends HttpRequestOptions {
+    url?: string;
+    method?: string;
+    data?: unknown;
+    withCredentials?: boolean;
+}
+
 interface AxiosCompat {
+    <T = unknown>(config: AxiosCompatRequestConfig): Promise<HttpResponse<T>>;
+    <T = unknown>(url: string, config?: AxiosCompatRequestConfig): Promise<HttpResponse<T>>;
+    request<T = unknown>(config: AxiosCompatRequestConfig): Promise<HttpResponse<T>>;
     get<T = unknown>(url: string, config?: HttpRequestOptions): Promise<HttpResponse<T>>;
     post<T = unknown>(url: string, data?: unknown, config?: HttpRequestOptions): Promise<HttpResponse<T>>;
     put<T = unknown>(url: string, data?: unknown, config?: HttpRequestOptions): Promise<HttpResponse<T>>;
